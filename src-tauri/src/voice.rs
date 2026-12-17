@@ -194,7 +194,7 @@ pub fn toggle_listening(app: &AppHandle) -> Result<bool, String> {
                         }
                         match transcribe_pcm(&pcm, rd) {
                             Ok(text) if !text.trim().is_empty() => {
-                                let _ = app_work.emit("skydive://event", json!({"kind": "asr-partial", "label": text.trim()}));
+                                let _ = app_snap.emit("skydive://event", json!({"kind": "asr-partial", "label": text.trim()}));
                             }
                             _ => {}
                         }
