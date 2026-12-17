@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = [
+    "agent-core",
+    "src-tauri",
+    "crates/blink-annotate",
+    "crates/blink-overlay",
+    "crates/blink-orb",
+    "crates/blink-intent",
+    "crates/blink-audio",
+    "crates/blink-asr",
+    "crates/blink-llm",
+    "crates/blink-exec",
+    "crates/blink-speculator",
+    "crates/blink-safety",
+    "crates/blink-models",
+    "crates/blink-mcp",
+    "crates/blink-local",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["webdevshayan <webdevshayan@gmail.com>"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "multipart"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util", "process"] }
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+toml = "0.8"
+async-trait = "0.1"
+sha2 = "0.10"
+keyring = "3"
+blink-annotate = { path = "crates/blink-annotate" }
+blink-overlay = { path = "crates/blink-overlay" }
+blink-orb = { path = "crates/blink-orb" }
+blink-intent = { path = "crates/blink-intent" }
+blink-audio = { path = "crates/blink-audio" }
+blink-asr = { path = "crates/blink-asr" }
+blink-llm = { path = "crates/blink-llm" }
+blink-exec = { path = "crates/blink-exec" }
+blink-speculator = { path = "crates/blink-speculator" }
+blink-safety = { path = "crates/blink-safety" }
+blink-models = { path = "crates/blink-models" }
+blink-mcp = { path = "crates/blink-mcp" }
+blink-local = { path = "crates/blink-local" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

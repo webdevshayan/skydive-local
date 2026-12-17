@@ -1,0 +1,32 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows-check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Check agent-core (all targets incl tests)
+        run: cargo check -p agent-core --all-targets
+      - name: Check full workspace (Tauri bar app)
+        run: cargo check --workspace --all-targets
+
+  linux-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Check agent-core on Linux
+        run: cargo check -p agent-core --all-targets
+      - name: Unit tests (mocks, no network)
+        run: cargo test -p agent-core --test unit
+      - name: Check + test the pure pipeline crates
+        run: |
+          cargo check -p blink-intent -p blink-audio -p blink-asr -p blink-llm -p blink-speculator -p blink-safety -p blink-models -p blink-mcp -p blink-local -p blink-annotate -p blink-overlay -p blink-orb --all-targets
+          cargo test -p blink-intent -p blink-audio -p blink-asr -p blink-llm -p blink-speculator -p blink-safety -p blink-models -p blink-mcp -p blink-local -p blink-annotate -p blink-overlay -p blink-orb

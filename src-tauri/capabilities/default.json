@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The Skydive bar window",
+  "windows": ["bar"],
+  "permissions": ["core:default"]
+}

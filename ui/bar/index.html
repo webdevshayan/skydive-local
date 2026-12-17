@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Skydive</title>
+<style>
+  /* The bar — Skydive's ONLY window. No settings, no panels, no orb.
+     Idle cost: zero (no RAF loops; animations are CSS-only and stop). */
+  html, body {
+    margin: 0; padding: 0; background: transparent; overflow: hidden;
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  #wrap {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 6px 8px;
+  }
+  #pill {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(12, 14, 20, 0.94);
+    border: 1px solid rgba(120, 130, 255, 0.35);
+    border-radius: 14px;
+    padding: 8px 10px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    backdrop-filter: blur(14px);
+  }
+  #logo {
+    width: 26px; height: 26px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 34% 28%, #e0f2fe, #7dd3fc 20%, #38bdf8 45%, #2563eb 80%);
+    box-shadow: 0 0 10px 2px rgba(56, 189, 248, 0.45);
+    animation: breathe 3.4s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 10px 2px rgba(56,189,248,.45); }
+    50%      { box-shadow: 0 0 16px 5px rgba(56,189,248,.75); }
+  }
+  #input {
+    flex: 1; min-width: 0;
+    background: transparent; border: 0; outline: none;
+    color: #eef1f8; font: 15px "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    caret-color: #7dd3fc;
+  }
+  #input::placeholder { color: #6b7280; }
+  .btn {
+    flex: none; width: 30px; height: 30px; border-radius: 9px;
+    border: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 14px;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  #mic.on {
+    background: linear-gradient(135deg, #22d3ee, #3b82f6); color: #06121f;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+  }
+  #mic.on::after {
+    content: ""; position: absolute; width: 30px; height: 30px; border-radius: 9px;
+    border: 2px solid rgba(34, 211, 238, 0.6); animation: ring 1.4s ease-out infinite;
+  }
+  @keyframes ring { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(1.7); opacity: 0; } }
+  #send { background: linear-gradient(135deg, #6366f1, #22d3ee); color: #08101f; font-weight: 800; }
+  #send:hover { filter: brightness(1.12); }
+  #send:disabled { opacity: .45; cursor: default; filter: none; }
+
+  /* status line: live transcript / step / errors — one line, ellipsized */
+  #status {
+    margin: 0 8px; font-size: 12px; color: #8fa0c0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    min-height: 16px;
+  }
+  #status .lbl { color: #7dd3fc; font-weight: 600; }
+  #status.err { color: #f87171; }
+  #status.ok { color: #34d399; }
+
+  /* inline safety gate (no separate dialogs, no settings windows) */
+  #gate {
+    display: none; align-items: center; gap: 8px; margin: 0 8px;
+    background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 10px; padding: 7px 10px; font-size: 12.5px; color: #fbbf24;
+  }
+  #gate b { color: #fde68a; }
+  #gate .btn { width: auto; padding: 0 10px; height: 24px; font-size: 12px; font-weight: 700; }
+  #gate .yes { background: rgba(52, 211, 153, 0.2); color: #34d399; }
+  #gate .no  { background: rgba(248, 113, 113, 0.18); color: #f87171; }
+  #gate #gateLabel { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* live strip: last action ticks (the Action → Action → Action strip) */
+  #strip {
+    display: flex; gap: 4px; margin: 0 8px 2px; overflow: hidden;
+  }
+  #strip .tick {
+    height: 4px; border-radius: 2px; flex: none;
+    background: linear-gradient(90deg, #3b82f6, #22d3ee);
+    animation: tickIn .25s ease;
+  }
+  @keyframes tickIn { from { width: 0; opacity: 0; } to { opacity: 1; } }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="pill">
+      <div id="logo"></div>
+      <input id="input" placeholder="Type a command — or click the mic and speak" spellcheck="false" autocomplete="off" />
+      <button id="mic" class="btn" title="Click and speak — live, fully local">🎙</button>
+      <button id="send" class="btn" title="Run (Enter)">➤</button>
+    </div>
+    <div id="gate">
+      <b>Confirm</b><span id="gateLabel"></span>
+      <button class="btn yes" id="gateYes">Do it</button>
+      <button class="btn no" id="gateNo">Cancel</button>
+    </div>
+    <div id="status"></div>
+    <div id="strip"></div>
+  </div>
+<script>
+  const { invoke } = window.__TAURI__.core;
+  const { listen } = window.__TAURI__.event;
+  const $ = (id) => document.getElementById(id);
+  const input = $("input"), mic = $("mic"), send = $("send"), status = $("status"),
+        gate = $("gate"), gateLabel = $("gateLabel"), strip = $("strip");
+
+  let running = false;
+  let escTimer = null;
+  let activeGate = null;
+
+  function setStatus(html, cls) {
+    status.className = cls || "";
+    status.innerHTML = html || "";
+  }
+  function addTick() {
+    const t = document.createElement("div");
+    t.className = "tick";
+    t.style.width = (24 + Math.random() * 48) + "px";
+    strip.appendChild(t);
+    while (strip.children.length > 8) strip.removeChild(strip.firstChild);
+  }
+
+  function setRunning(v) {
+    running = v;
+    send.disabled = v;
+    input.placeholder = v ? "Esc to stop — working…" : "Type a command — or click the mic and speak";
+  }
+
+  async function submit(text) {
+    const goal = (text !== undefined ? text : input.value).trim();
+    if (!goal || running) return;
+    input.value = "";
+    setRunning(true);
+    setStatus("<span class='lbl'>run</span> " + escapeHtml(goal));
+    try {
+      const res = await invoke("bar_submit", { goal });
+      setStatus("<span class='lbl'>done</span> " + escapeHtml(String(res)), "ok");
+      setTimeout(() => { if (!running && status.classList.contains("ok")) setStatus(""); }, 6000);
+    } catch (e) {
+      setStatus(escapeHtml(String(e)), "err");
+    } finally {
+      setRunning(false);
+      gate.style.display = "none";
+      activeGate = null;
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  send.onclick = () => submit();
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); submit(); }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (running || activeGate) {
+        invoke("bar_cancel").catch(() => {});
+        setStatus("<span class='lbl'>stopped</span> by Esc");
+      } else if (escTimer) {
+        invoke("bar_hide_cmd").catch(() => {});   // Esc ×2 hides the bar
+      } else {
+        escTimer = setTimeout(() => (escTimer = null), 800);
+      }
+    }
+  });
+
+  mic.onclick = async () => {
+    try {
+      const on = await invoke("mic_toggle");
+      mic.classList.toggle("on", !!on);
+      setStatus(on ? "<span class='lbl'>listening</span> speak — the utterance runs as a command" : "");
+    } catch (e) {
+      setStatus(escapeHtml(String(e)), "err");
+    }
+  };
+
+  $("gateYes").onclick = () => { if (activeGate !== null) invoke("gate_resolve", { gateId: activeGate, approve: true }).catch(() => {}); gate.style.display = "none"; activeGate = null; };
+  $("gateNo").onclick = () => { if (activeGate !== null) invoke("gate_resolve", { gateId: activeGate, approve: false }).catch(() => {}); gate.style.display = "none"; activeGate = null; setStatus("<span class='lbl'>denied</span>"); };
+
+  listen("skydive://event", (ev) => {
+    const p = ev.payload || {};
+    switch (p.kind) {
+      case "status": setStatus("<span class='lbl'>skydive</span> " + escapeHtml(p.label || "")); break;
+      case "pipeline-step":
+        addTick();
+        setStatus("<span class='lbl'>act</span> " + escapeHtml(p.label || ""));
+        break;
+      case "pipeline-step-failed": setStatus("failed: " + escapeHtml(p.label || ""), "err"); break;
+      case "gate-blocked": setStatus("blocked: " + escapeHtml(p.label || ""), "err"); break;
+      case "gate":
+        activeGate = p.gate_id;
+        gateLabel.textContent = p.label || "irreversible action";
+        gate.style.display = "flex";
+        break;
+      case "gates-expired": setStatus(escapeHtml(p.label || ""), "err"); gate.style.display = "none"; activeGate = null; break;
+      case "yield": setStatus("<span class='lbl'>yielded</span> " + escapeHtml(p.label || ""), "err"); setRunning(false); gate.style.display = "none"; activeGate = null; break;
+      case "pipeline-cancelled": setStatus("<span class='lbl'>stopped</span>"); setRunning(false); gate.style.display = "none"; activeGate = null; break;
+      case "pipeline-done": setStatus("<span class='lbl'>done</span> " + escapeHtml(p.label || ""), "ok"); setRunning(false); gate.style.display = "none"; activeGate = null; break;
+      case "pipeline-error": setStatus(escapeHtml(p.label || "error"), "err"); setRunning(false); gate.style.display = "none"; activeGate = null; break;
+      case "asr-partial": if (!running) setStatus("<span class='lbl'>you</span> " + escapeHtml(p.label || ""), ""); break;
+      case "asr-final":
+        mic.classList.remove("on");
+        if (!running) submit(p.label);       // spoken command == typed command
+        break;
+      case "asr-error": setStatus("mic: " + escapeHtml(p.label || ""), "err"); mic.classList.remove("on"); break;
+      case "mic":
+        mic.classList.toggle("on", p.state === "on");
+        break;
+      default: break;
+    }
+  });
+
+  // health check line on boot
+  (async () => {
+    try {
+      const h = await invoke("health");
+      if (!h.engine || !h.models) {
+        setStatus("<span class='lbl'>local pack</span> missing — reinstall Skydive (engine=" + h.engine + " models=" + h.models + ")", "err");
+      } else {
+        setStatus("<span class='lbl'>ready</span> fully local · Alt+Space opens anywhere · Esc ×2 hides");
+        setTimeout(() => setStatus(""), 5000);
+      }
+    } catch {}
+  })();
+
+  input.focus();
+</script>
+</body>
+</html>

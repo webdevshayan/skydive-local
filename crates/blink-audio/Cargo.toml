@@ -1,0 +1,14 @@
+[package]
+name = "blink-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Audio pipeline core: 16 ms VAD frames, push-to-talk state machine, utterance buffering (cpal capture lives in the Windows shell)"
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

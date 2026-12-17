@@ -1,0 +1,17 @@
+[package]
+name = "blink-speculator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Speculative executor: pre-warm on the first verb, commit on the final transcript, roll back cleanly on redirect, undo receipts for every action"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+blink-intent = { workspace = true }
+blink-llm = { workspace = true }
+blink-exec = { workspace = true }
+blink-orb = { workspace = true }
+
+[dev-dependencies]

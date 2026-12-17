@@ -1,0 +1,19 @@
+[package]
+name = "blink-models"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Model manager: manifest, minimal/standard/power packs, resumable SHA-256-verified downloads, local Ollama detection, BYOK keys in the OS key store"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+tokio = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+keyring = { workspace = true }
+
+[dev-dependencies]
+sha2 = { workspace = true }

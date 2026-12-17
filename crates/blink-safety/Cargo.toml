@@ -1,0 +1,18 @@
+[package]
+name = "blink-safety"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Safety layer: reversible/irreversible/dangerous judgement (heuristic rule engine + optional local Tev judge via Ollama), confirmation gates, policy"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+tokio = { workspace = true }
+thiserror = { workspace = true }
+blink-llm = { workspace = true }
+async-trait = { workspace = true }
+
+[dev-dependencies]

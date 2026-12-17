@@ -1,0 +1,19 @@
+[package]
+name = "blink-asr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Streaming ASR abstraction: VAD-segmented utterances, interim partials, OpenAI-compatible cloud provider (Groq/OpenAI) and provider trait for local whisper"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+tokio = { workspace = true }
+thiserror = { workspace = true }
+blink-audio = { workspace = true }
+async-trait = { workspace = true }
+
+[dev-dependencies]
+base64 = { workspace = true }
