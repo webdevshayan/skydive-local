@@ -1,5 +1,9 @@
 /target
 Cargo.lock
-src-tauri/bin/
-src-tauri/models/
+src-tauri/bin/*
+!src-tauri/bin/placeholder
+src-tauri/models/*
+!src-tauri/models/placeholder
+src-tauri/models/whisper/*
+!src-tauri/models/whisper/placeholder
 *.log
