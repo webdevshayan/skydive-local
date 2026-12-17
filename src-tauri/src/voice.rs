@@ -183,10 +183,11 @@ pub fn toggle_listening(app: &AppHandle) -> Result<bool, String> {
                 if now.duration_since(last_partial).as_millis() >= 2000 {
                     last_partial = now;
                     let rd = resource_dir.clone();
+                    let app_snap = app_work.clone();
                     std::thread::spawn(move || {
                         // a snapshot of the ring's last ~6 s (96k samples)
                         let snapshot_len = 16000 * 6;
-                        let ring = ring_for(&app_work);
+                        let ring = ring_for(&app_snap);
                         let pcm = ring_snapshot(&ring, snapshot_len);
                         if pcm.len() < 16000 {
                             return;

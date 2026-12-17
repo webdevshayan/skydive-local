@@ -71,7 +71,7 @@ fn boot_log(msg: &str) {
 /// Spawn the continuous capture loop. Runs forever at ~2 fps — the whole
 /// cost is one small JPEG per 500 ms into a fixed-size ring (the "live
 /// video" strip; cheap compared to the old full-screen overlay webview).
-pub fn spawn_live_video(ring: Arc<CaptureRing>) {
+pub fn spawn_live_video(ring: Arc<CaptureRing>) -> Result<(), String> {
     std::thread::Builder::new()
         .name("skydive-live-video".into())
         .spawn(move || loop {
@@ -91,4 +91,5 @@ pub fn spawn_live_video(ring: Arc<CaptureRing>) {
         })
         .map_err(|e| e.to_string())?;
     boot_log("live video loop started");
+    Ok(())
 }

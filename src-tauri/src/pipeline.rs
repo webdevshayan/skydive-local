@@ -135,7 +135,7 @@ async fn run_goal_inner(app: &AppHandle, goal: String) -> Result<String, String>
     let planner = build_planner(app).await?;
     let (mw, mh, _mx, _my, scale) = crate::primary_monitor();
 
-    let mut history: Vec<String> = Vec::new();
+    let mut history: Vec<serde_json::Value> = Vec::new();
     let mut total_summary: Vec<String> = Vec::new();
 
     for round in 1..=MAX_ROUNDS {
@@ -147,7 +147,7 @@ async fn run_goal_inner(app: &AppHandle, goal: String) -> Result<String, String>
 
         // LIVE VIDEO: the continuous capture ring feeds every round; only
         // when the ring is stale (>1.5 s) does this take a fresh capture.
-        let ring = Arc::clone(app.state::<capture::CaptureRing>().inner());
+        let ring = Arc::clone(app.state::<Arc<capture::CaptureRing>>().inner());
         let screen_b64 = tokio::task::spawn_blocking(move || -> Result<String, String> {
             if let Some(f) = ring.fresh(1500) {
                 return Ok(f.jpeg_b64);
