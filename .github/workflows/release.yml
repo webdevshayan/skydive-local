@@ -27,7 +27,8 @@ jobs:
       - name: Fetch the local whisper.cpp voice pack (bundled — live speech needs no cloud)
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri "https://github.com/ggml-org/whisper.cpp/releases/latest/download/whisper-bin-x64.zip" -OutFile whisper.zip
+          # v1.9.x publishes no bin zips — pin v1.8.2 (last with whisper-bin-x64.zip, contains whisper-cli.exe)
+          Invoke-WebRequest -Uri "https://github.com/ggml-org/whisper.cpp/releases/download/v1.8.2/whisper-bin-x64.zip" -OutFile whisper.zip
           Expand-Archive whisper.zip -DestinationPath whisper
           Copy-Item whisper/* src-tauri/bin/ -Force
           if (-not (Test-Path src-tauri/bin/whisper-cli.exe)) {
