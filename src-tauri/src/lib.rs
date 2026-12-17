@@ -56,24 +56,32 @@ fn bar_hide(app: &AppHandle) {
     }
 }
 
+/// xcap::Monitor::all() can hang on machines with broken / remote display
+/// sessions — never let that wedge the main thread. 2s timeout, sane fallback.
 fn primary_monitor() -> (u32, u32, i32, i32, f64) {
-    match xcap::Monitor::all() {
-        Ok(mons) => {
-            if let Some(m) = mons.into_iter().next() {
-                let s = m.scale_factor().unwrap_or(1.0) as f64;
-                (
-                    m.width().unwrap_or(1280),
-                    m.height().unwrap_or(800),
-                    m.x().unwrap_or(0),
-                    m.y().unwrap_or(0),
-                    if s <= 0.0 { 1.0 } else { s },
-                )
-            } else {
-                (1280, 800, 0, 0, 1.0)
-            }
-        }
-        Err(_) => (1280, 800, 0, 0, 1.0),
-    }
+    let (tx, rx) = std::sync::mpsc::channel::<(u32, u32, i32, i32, f64)>();
+    std::thread::spawn(move || {
+        let def = (1280u32, 800u32, 0i32, 0i32, 1.0f64);
+        let got = match xcap::Monitor::all() {
+            Ok(mons) => match mons.into_iter().next() {
+                Some(m) => {
+                    let s = m.scale_factor().unwrap_or(1.0) as f64;
+                    (
+                        m.width().unwrap_or(1280),
+                        m.height().unwrap_or(800),
+                        m.x().unwrap_or(0),
+                        m.y().unwrap_or(0),
+                        if s <= 0.0 { 1.0 } else { s },
+                    )
+                }
+                None => def,
+            },
+            Err(_) => def,
+        };
+        let _ = tx.send(got);
+    });
+    rx.recv_timeout(std::time::Duration::from_secs(2))
+        .unwrap_or((1280, 800, 0, 0, 1.0))
 }
 
 /// Register the ONE global shortcut: Alt+Space toggles the bar.
@@ -214,10 +222,11 @@ pub fn run() {
 
             boot::log("setup: spawning interrupt watcher");
             pipeline::spawn_interrupt_watcher(app.handle().clone());
-            boot::log("setup: showing bar (first launch discovery; Alt+Space toggles forever after)");
-            if let Err(e) = ensure_bar(app.handle()) {
-                boot::log(&format!("setup: bar skipped: {e}"));
-            }
+            // Windows deadlock lesson (v0.1.0 launch smoke): creating the bar
+            // webview inside setup hangs forever — the event loop is not
+            // pumping yet and WebView2 env creation needs the pump. Defer the
+            // first show to RunEvent::Ready; Alt+Space toggles forever after.
+            boot::log("setup: bar deferred to ready (first launch discovery; Alt+Space toggles forever after)");
             boot::log("setup: complete");
             Ok(())
         })
@@ -245,9 +254,19 @@ pub fn run() {
     };
     boot::log("run: event loop starting");
     app.run(|app_handle, event| {
-        // fleet servers must never outlive the app
-        if let tauri::RunEvent::ExitRequested { .. } = event {
-            offline::kill_all(app_handle);
+        match event {
+            // fleet servers must never outlive the app
+            tauri::RunEvent::ExitRequested { .. } => offline::kill_all(app_handle),
+            // event loop is pumping now — safe to create the bar webview
+            tauri::RunEvent::Ready => {
+                boot::log("ready: showing bar (first launch discovery; Alt+Space toggles forever after)");
+                if let Err(e) = ensure_bar(app_handle) {
+                    boot::log(&format!("ready: bar failed: {e}"));
+                } else {
+                    boot::log("ready: bar shown");
+                }
+            }
+            _ => {}
         }
     });
     boot::log("run: event loop ended");
