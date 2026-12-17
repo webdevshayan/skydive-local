@@ -47,7 +47,8 @@ fn resolve_whisper_bin(resource_dir: Option<PathBuf>) -> Option<PathBuf> {
     p.exists().then_some(p)
 }
 
-/// whisper GGML model: env override → bundled resource `models/whisper/*.bin`.
+/// whisper GGML model: env override → bundled resource `models/ggml-*.bin`
+/// (flat next to the fleet GGUFs).
 fn resolve_whisper_model(resource_dir: Option<PathBuf>) -> Option<PathBuf> {
     if let Ok(p) = std::env::var("SKYDIVE_WHISPER_MODEL") {
         if !p.is_empty() && PathBuf::from(&p).exists() {
@@ -55,12 +56,13 @@ fn resolve_whisper_model(resource_dir: Option<PathBuf>) -> Option<PathBuf> {
         }
     }
     let rd = resource_dir.or_else(|| std::env::var("SKYDIVE_RESOURCE_DIR").ok().map(PathBuf::from))?;
-    let dir = rd.join("models").join("whisper");
+    let dir = rd.join("models");
     let mut best: Option<(u64, PathBuf)> = None;
     if let Ok(rd2) = std::fs::read_dir(&dir) {
         for e in rd2.flatten() {
             let p = e.path();
-            if p.extension().and_then(|s| s.to_str()) == Some("bin") {
+            let name = p.file_name().and_then(|s| s.to_str()).unwrap_or("");
+            if name.starts_with("ggml-") && name.ends_with(".bin") {
                 let len = e.metadata().map(|m| m.len()).unwrap_or(0);
                 if best.as_ref().map(|(l, _)| len > *l).unwrap_or(true) {
                     best = Some((len, p));

@@ -16,7 +16,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "resources": ["bin/*", "models/**"],
+    "resources": ["bin/*", "models/*"],
     "icon": [
       "icons/icon.ico"
     ],

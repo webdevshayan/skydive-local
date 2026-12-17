@@ -35,9 +35,8 @@ jobs:
             if (-not $exe) { throw "whisper-cli.exe not found in whisper-bin-x64.zip" }
             Copy-Item $exe.FullName src-tauri/bin/ -Force
           }
-          New-Item -ItemType Directory -Force src-tauri/models/whisper | Out-Null
-          Invoke-WebRequest -Uri "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin" -OutFile src-tauri/models/whisper/ggml-base.en-q5_1.bin
-          Get-Item src-tauri/bin/whisper-cli.exe, src-tauri/models/whisper/ggml-base.en-q5_1.bin | Select-Object Name, Length
+          Invoke-WebRequest -Uri "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin" -OutFile src-tauri/models/ggml-base.en-q5_1.bin
+          Get-Item src-tauri/bin/whisper-cli.exe, src-tauri/models/ggml-base.en-q5_1.bin | Select-Object Name, Length
       - name: Fetch the core fleet models (bundled — fully local, zero first-run network)
         shell: pwsh
         run: |
